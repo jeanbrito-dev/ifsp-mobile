@@ -62,9 +62,8 @@ function getInitials(name: string): string {
 
   if (parts.length === 0) return '?';
 
-  const last = parts.length > 1
-    ? parts[parts.length - 1].charAt(0)
-    : '';
+  const last =
+    parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
 
   return (parts[0].charAt(0) + last).toUpperCase();
 }
@@ -207,6 +206,11 @@ function EditProfileCard({ user }: { user: User }) {
   const { updateUser } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
 
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
   const { control, handleSubmit, reset } = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -217,6 +221,7 @@ function EditProfileCard({ user }: { user: User }) {
 
   const onSubmit = handleSubmit(async (values) => {
     setIsSaving(true);
+    setFeedback(null);
 
     try {
       const updatedUser = await usersService.updateProfile(user.id, {
@@ -231,15 +236,15 @@ function EditProfileCard({ user }: { user: User }) {
         email: updatedUser.email,
       });
 
-      Alert.alert(
-        'Perfil atualizado',
-        'Suas informações foram salvas com sucesso.',
-      );
+      setFeedback({
+        type: 'success',
+        message: 'Suas informações foram salvas com sucesso.',
+      });
     } catch (error) {
-      Alert.alert(
-        'Erro ao atualizar perfil',
-        getApiErrorMessage(error),
-      );
+      setFeedback({
+        type: 'error',
+        message: getApiErrorMessage(error),
+      });
     } finally {
       setIsSaving(false);
     }
@@ -261,6 +266,19 @@ function EditProfileCard({ user }: { user: User }) {
         keyboardType="email-address"
         autoCapitalize="none"
       />
+
+      {feedback ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className={
+            feedback.type === 'success'
+              ? 'text-sm font-medium text-green-700'
+              : 'text-sm font-medium text-red-600'
+          }
+        >
+          {feedback.message}
+        </Text>
+      ) : null}
 
       <Button
         title={isSaving ? 'Salvando...' : 'Salvar alterações'}
@@ -354,36 +372,27 @@ export default function ProfileRoute() {
   const { user, signOut, isLoading } = useAuth();
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [showLogoutConfirmation, setShowLogoutConfirmation] =
+    useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const handleLogout = () => {
-    Alert.alert(
-      'Sair da conta',
-      'Deseja realmente sair do IFSP Eventos?',
-      [
-        {
-          text: 'Cancelar',
-          style: 'cancel',
-        },
-        {
-          text: 'Sair',
-          style: 'destructive',
-          onPress: () => {
-            setIsLoggingOut(true);
+    setLogoutError(null);
+    setShowLogoutConfirmation(true);
+  };
 
-            void signOut()
-              .catch(() => {
-                Alert.alert(
-                  'Aviso',
-                  'Não foi possível confirmar a limpeza da sessão.',
-                );
-              })
-              .finally(() => {
-                setIsLoggingOut(false);
-              });
-          },
-        },
-      ],
-    );
+  const confirmLogout = async () => {
+    setIsLoggingOut(true);
+    setLogoutError(null);
+
+    try {
+      await signOut();
+    } catch {
+      setLogoutError(
+        'Não foi possível encerrar a sessão. Tente novamente.',
+      );
+      setIsLoggingOut(false);
+    }
   };
 
   if (isLoading || !user) {
@@ -431,12 +440,63 @@ export default function ProfileRoute() {
 
           <ChangePasswordCard user={user} />
 
-          <Button
-            title={isLoggingOut ? 'Saindo...' : 'Sair da conta'}
-            danger
-            disabled={isLoggingOut}
-            onPress={handleLogout}
-          />
+          {showLogoutConfirmation ? (
+            <View className="gap-4 rounded-2xl border border-red-200 bg-white p-4">
+              <Text
+                accessibilityRole="header"
+                className="text-lg font-bold text-gray-900"
+              >
+                Confirmar saída
+              </Text>
+
+              <Text className="text-base text-gray-600">
+                Deseja realmente sair da sua conta do IFSP Eventos?
+              </Text>
+
+              {logoutError ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  className="text-sm font-medium text-red-600"
+                >
+                  {logoutError}
+                </Text>
+              ) : null}
+
+              <View className="flex-row gap-3">
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isLoggingOut}
+                  onPress={() => setShowLogoutConfirmation(false)}
+                  className="min-h-12 flex-1 items-center justify-center rounded-xl border border-gray-300 bg-white px-3 disabled:opacity-60"
+                >
+                  <Text className="font-semibold text-gray-700">
+                    Cancelar
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    disabled: isLoggingOut,
+                    busy: isLoggingOut,
+                  }}
+                  disabled={isLoggingOut}
+                  onPress={() => void confirmLogout()}
+                  className="min-h-12 flex-1 items-center justify-center rounded-xl bg-red-600 px-3 disabled:opacity-60"
+                >
+                  <Text className="font-semibold text-white">
+                    {isLoggingOut ? 'Saindo...' : 'Confirmar saída'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Button
+              title="Sair da conta"
+              danger
+              onPress={handleLogout}
+            />
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
