@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 
 import type {
@@ -7,14 +8,18 @@ import type {
   IfspDocument,
   Tribute,
 } from '../../types/ifsp-content';
-import { resolveAssetUrl } from './asset-url';
 
-// Schemas no formato que o BACKEND devolve (model Prisma) -> convertidos para os tipos do app.
+import { resolveApiUrl, resolveAssetUrl } from './asset-url';
+
+// Schemas no formato que o BACKEND devolve (model Prisma)
+// convertidos para os tipos utilizados pelo aplicativo.
 
 const idSchema = z.union([z.string(), z.number()]).transform(String);
+
 const dateOnly = (value: string) => value.slice(0, 10);
 
 // ---------- Homenagem ----------
+
 export const homenagemWireSchema = z
   .object({
     id: idSchema,
@@ -33,7 +38,6 @@ export const homenagemWireSchema = z
       summary: item.descricao,
       biography: null,
       photoUrl: resolveAssetUrl(item.fotoUrl),
-      // O backend ainda não tem curtidas/reações (ver TRIBUTE_INTERACTIONS_ENABLED).
       likesCount: 0,
       likedByMe: false,
       reactions: [],
@@ -41,6 +45,7 @@ export const homenagemWireSchema = z
   );
 
 // ---------- Calendário ----------
+
 const TIPO_TO_CATEGORY: Record<string, CalendarCategory> = {
   FERIADO: 'feriado',
   PROVA: 'prova',
@@ -72,6 +77,7 @@ export const eventoCalendarioWireSchema = z
   );
 
 // ---------- Documento ----------
+
 const CATEGORIA_TO_CATEGORY: Record<string, DocumentCategory> = {
   EDITAL: 'edital',
   PORTARIA: 'portaria',
@@ -99,7 +105,10 @@ export const documentoWireSchema = z
       description: item.descricao,
       category: CATEGORIA_TO_CATEGORY[item.categoria] ?? 'outro',
       publishedAt: item.dataPublicacao,
-      fileUrl: resolveAssetUrl(item.arquivoPath) ?? '',
+
+      // Utiliza o endpoint de download disponibilizado pela API.
+      fileUrl: resolveApiUrl(`/documentos/${item.id}/download`),
+
       mimeType: item.arquivoMimetype,
       fileSizeBytes: item.arquivoTamanho,
     } satisfies IfspDocument,
