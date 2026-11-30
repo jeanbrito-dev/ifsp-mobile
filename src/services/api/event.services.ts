@@ -1,4 +1,3 @@
-
 import { apiClient } from './client';
 
 import type {
@@ -9,11 +8,11 @@ import type {
 interface ApiEvento {
   id: string;
   titulo: string;
-  descricao: string;
-  local: string | null;
-  imagemUrl: string | null;
+  descricao?: string | null;
+  local?: string | null;
+  imagemUrl?: string | null;
   inicioEm: string;
-  finalEm: string;
+  finalEm?: string | null;
 
   categoria?: {
     id: string;
@@ -57,11 +56,11 @@ function mapearEvento(evento: ApiEvento): EventDetails {
     dateLabel: formatarData(evento.inicioEm),
     category: evento.categoria?.nome ?? 'Sem categoria',
     institution: evento.instituicao?.nome ?? 'Instituição não informada',
-    imageUrl: evento.imagemUrl,
-    description: evento.descricao,
+    imageUrl: evento.imagemUrl ?? null,
+    description: evento.descricao ?? 'Sem descrição informada.',
     location: evento.local ?? 'Local não informado',
     startDateTime: evento.inicioEm,
-    endDateTime: evento.finalEm,
+    endDateTime: evento.finalEm ?? null,
   };
 }
 
@@ -73,12 +72,13 @@ export const eventService = {
         params: {
           page: 1,
           limit: 50,
-          status: 'PUBLICADO',
+          // Adicione `status: 'PUBLICADO'` de volta quando quiser filtrar apenas publicados
         },
       },
     );
 
-    return response.data.data.map(mapearEvento);
+    const lista = response.data?.data ?? [];
+    return lista.map(mapearEvento);
   },
 
   async getById(id: string): Promise<EventDetails> {

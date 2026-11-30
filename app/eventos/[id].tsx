@@ -1,17 +1,8 @@
-
 import React, { useState } from 'react';
 
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import {
-  useLocalSearchParams,
-  useRouter,
-} from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -39,14 +30,9 @@ export default function EventDetailsRoute() {
   if (eventQuery.isLoading) {
     return (
       <SafeAreaView style={styles.container}>
-        <ActivityIndicator
-          size="large"
-          color="#259B4B"
-        />
+        <ActivityIndicator size="large" color="#259B4B" />
 
-        <Text style={styles.loadingText}>
-          Carregando evento...
-        </Text>
+        <Text style={styles.loadingText}>Carregando evento...</Text>
       </SafeAreaView>
     );
   }
@@ -54,9 +40,7 @@ export default function EventDetailsRoute() {
   if (eventQuery.isError || !eventQuery.data) {
     return (
       <SafeAreaView style={styles.container}>
-        <Text style={styles.title}>
-          Não foi possível carregar o evento.
-        </Text>
+        <Text style={styles.title}>Não foi possível carregar o evento.</Text>
 
         <Pressable
           onPress={() => {
@@ -64,18 +48,11 @@ export default function EventDetailsRoute() {
           }}
           style={styles.button}
         >
-          <Text style={styles.buttonText}>
-            Tentar novamente
-          </Text>
+          <Text style={styles.buttonText}>Tentar novamente</Text>
         </Pressable>
 
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.backButton}
-        >
-          <Text style={styles.backButtonText}>
-            Voltar
-          </Text>
+        <Pressable onPress={() => router.back()} style={styles.backButton}>
+          <Text style={styles.backButtonText}>Voltar</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -84,33 +61,22 @@ export default function EventDetailsRoute() {
   return (
     <EventDetailsScreen
       event={eventQuery.data}
-
       comments={commentsQuery.comments}
-
       commentsLoading={commentsQuery.isLoading}
-
       commentsError={
-        commentsQuery.isError
-          ? 'Não foi possível carregar os comentários.'
-          : null
+        commentsQuery.isError ? 'Não foi possível carregar os comentários.' : null
       }
-
       onRetryComments={() => {
         void commentsQuery.refetch();
       }}
-
       isFavorite={isFavorite}
-
       currentUser={{
         name: user?.nome ?? 'Usuário',
       }}
-
       onBack={() => router.back()}
-
       onToggleFavorite={() => {
         setIsFavorite((previous) => !previous);
       }}
-
       onSubmitComment={async (message) => {
         await commentsQuery.createComment(message);
       }}
