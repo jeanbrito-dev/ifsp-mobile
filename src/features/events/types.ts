@@ -16,6 +16,7 @@ export interface EventDetails extends ExploreEvent {
 
 export interface EventComment {
   id: string;
+  authorId?: string;
   authorName: string;
   message: string;
   createdAtLabel: string;
@@ -23,6 +24,7 @@ export interface EventComment {
 }
 
 export interface EventUser {
+  id?: string;
   name: string;
   avatarUrl?: string | null;
 }

@@ -69,6 +69,7 @@ export default function EventDetailsRoute() {
         }}
         isFavorite={isFavorite}
         currentUser={{
+          id: user?.id,
           name: user?.nome ?? 'Usuário',
         }}
         onBack={() => router.back()}
@@ -77,6 +78,12 @@ export default function EventDetailsRoute() {
         }}
         onSubmitComment={async (message) => {
           await commentsQuery.createComment(message);
+        }}
+        onEditComment={async (commentId, message) => {
+          await commentsQuery.updateComment(commentId, message);
+        }}
+        onDeleteComment={async (commentId) => {
+          await commentsQuery.deleteComment(commentId);
         }}
       />
     </View>

@@ -10,7 +10,6 @@ import {
   View,
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { EventImage } from './components/EventImage';
 import type { EventComment, EventDetails, EventUser } from './types';
 
@@ -29,6 +28,8 @@ interface EventDetailsScreenProps {
   onBack: () => void;
   onToggleFavorite: () => void | Promise<void>;
   onSubmitComment: (message: string) => void | Promise<void>;
+  onEditComment?: (commentId: string, message: string) => void | Promise<void>;
+  onDeleteComment?: (commentId: string) => void | Promise<void>;
   onShare?: () => void;
 }
 
@@ -42,15 +43,21 @@ export function EventDetailsScreen({
   commentsError,
   onRetryComments,
 
-  onBack,
   onToggleFavorite,
   onSubmitComment,
+  onEditComment,
+  onDeleteComment,
   onShare,
 }: EventDetailsScreenProps) {
   const [draft, setDraft] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
+
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingDraft, setEditingDraft] = useState('');
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
 
   const submitComment = async () => {
     const message = draft.trim();
@@ -68,6 +75,61 @@ export function EventDetailsScreen({
     }
   };
 
+  const startEditing = (comment: EventComment) => {
+    setFeedback('');
+    setDeletingCommentId(null);
+    setEditingCommentId(comment.id);
+    setEditingDraft(comment.message);
+  };
+
+  const cancelEditing = () => {
+    setEditingCommentId(null);
+    setEditingDraft('');
+  };
+
+  const saveEdit = async (commentId: string) => {
+    const message = editingDraft.trim();
+    if (!message || !onEditComment || actionBusyId) return;
+
+    setActionBusyId(commentId);
+    setFeedback('');
+    try {
+      await onEditComment(commentId, message);
+      setEditingCommentId(null);
+      setEditingDraft('');
+    } catch {
+      setFeedback('Não foi possível editar o comentário. Tente novamente.');
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const requestDelete = (commentId: string) => {
+    if (!onDeleteComment || actionBusyId) return;
+    setFeedback('');
+    setEditingCommentId(null);
+    setDeletingCommentId(commentId);
+  };
+
+  const cancelDelete = () => {
+    setDeletingCommentId(null);
+  };
+
+  const executeDelete = async (commentId: string) => {
+    if (!onDeleteComment || actionBusyId) return;
+
+    setActionBusyId(commentId);
+    setFeedback('');
+    try {
+      await onDeleteComment(commentId);
+      setDeletingCommentId(null);
+    } catch {
+      setFeedback('Não foi possível excluir o comentário. Tente novamente.');
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
   const toggleFavorite = async () => {
     if (favoriteBusy) return;
     setFavoriteBusy(true);
@@ -82,8 +144,7 @@ export function EventDetailsScreen({
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-
+    <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <EventImage uri={event.imageUrl} style={styles.heroImage} />
 
@@ -99,7 +160,9 @@ export function EventDetailsScreen({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+            accessibilityLabel={
+              isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'
+            }
             accessibilityState={{ selected: isFavorite, disabled: favoriteBusy }}
             onPress={toggleFavorite}
             disabled={favoriteBusy}
@@ -140,25 +203,17 @@ export function EventDetailsScreen({
           <Text style={styles.commentCount}>{comments.length}</Text>
         </View>
 
-
         {commentsLoading ? (
           <View style={styles.loadingComments}>
             <ActivityIndicator color={GREEN} />
           </View>
         ) : commentsError ? (
           <View style={styles.commentsErrorContainer}>
-            <Text style={styles.commentsErrorText}>
-              {commentsError}
-            </Text>
+            <Text style={styles.commentsErrorText}>{commentsError}</Text>
 
             {onRetryComments && (
-              <Pressable
-                onPress={onRetryComments}
-                style={styles.retryCommentsButton}
-              >
-                <Text style={styles.retryCommentsText}>
-                  Tentar novamente
-                </Text>
+              <Pressable onPress={onRetryComments} style={styles.retryCommentsButton}>
+                <Text style={styles.retryCommentsText}>Tentar novamente</Text>
               </Pressable>
             )}
           </View>
@@ -168,17 +223,39 @@ export function EventDetailsScreen({
           </Text>
         ) : (
           <View style={styles.commentsList}>
-            {comments.map((comment) => (
-              <CommentItem
-                key={comment.id}
-                comment={comment}
-              />
-            ))}
+            {comments.map((comment) => {
+              const isOwner =
+                Boolean(currentUser?.id) &&
+                Boolean(comment.authorId) &&
+                currentUser?.id === comment.authorId;
+
+              return (
+                <CommentItem
+                  key={comment.id}
+                  comment={comment}
+                  isOwner={isOwner}
+                  isEditing={editingCommentId === comment.id}
+                  isConfirmingDelete={deletingCommentId === comment.id}
+                  editingText={editingDraft}
+                  isBusy={actionBusyId === comment.id}
+                  onChangeEditingText={setEditingDraft}
+                  onStartEdit={() => startEditing(comment)}
+                  onCancelEdit={cancelEditing}
+                  onSaveEdit={() => void saveEdit(comment.id)}
+                  onRequestDelete={() => requestDelete(comment.id)}
+                  onCancelDelete={cancelDelete}
+                  onConfirmDelete={() => void executeDelete(comment.id)}
+                />
+              );
+            })}
           </View>
         )}
 
-
-        {feedback.length > 0 && <Text accessibilityRole="alert" style={styles.feedback}>{feedback}</Text>}
+        {feedback.length > 0 && (
+          <Text accessibilityRole="alert" style={styles.feedback}>
+            {feedback}
+          </Text>
+        )}
 
         <View style={styles.commentComposer}>
           <TextInput
@@ -197,7 +274,10 @@ export function EventDetailsScreen({
             accessibilityLabel="Enviar comentário"
             onPress={submitComment}
             disabled={!draft.trim() || submitting}
-            style={[styles.sendButton, (!draft.trim() || submitting) && styles.sendButtonDisabled]}
+            style={[
+              styles.sendButton,
+              (!draft.trim() || submitting) && styles.sendButtonDisabled,
+            ]}
           >
             {submitting ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
@@ -210,11 +290,41 @@ export function EventDetailsScreen({
           Comentando como {currentUser?.name ?? 'usuário'}
         </Text>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
-function CommentItem({ comment }: { comment: EventComment }) {
+interface CommentItemProps {
+  comment: EventComment;
+  isOwner: boolean;
+  isEditing: boolean;
+  isConfirmingDelete: boolean;
+  editingText: string;
+  isBusy: boolean;
+  onChangeEditingText: (text: string) => void;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  onSaveEdit: () => void;
+  onRequestDelete: () => void;
+  onCancelDelete: () => void;
+  onConfirmDelete: () => void;
+}
+
+function CommentItem({
+  comment,
+  isOwner,
+  isEditing,
+  isConfirmingDelete,
+  editingText,
+  isBusy,
+  onChangeEditingText,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
+  onRequestDelete,
+  onCancelDelete,
+  onConfirmDelete,
+}: CommentItemProps) {
   const initials = comment.authorName
     .trim()
     .split(/\s+/)
@@ -225,7 +335,11 @@ function CommentItem({ comment }: { comment: EventComment }) {
   return (
     <View style={styles.commentCard}>
       {comment.avatarUrl ? (
-        <Image source={{ uri: comment.avatarUrl }} accessibilityLabel={`Foto de ${comment.authorName}`} style={styles.avatarImage} />
+        <Image
+          source={{ uri: comment.avatarUrl }}
+          accessibilityLabel={`Foto de ${comment.authorName}`}
+          style={styles.avatarImage}
+        />
       ) : (
         <View style={styles.avatar}>
           <Text style={styles.avatarInitials}>{initials || '?'}</Text>
@@ -233,47 +347,117 @@ function CommentItem({ comment }: { comment: EventComment }) {
       )}
       <View style={styles.commentBody}>
         <View style={styles.commentAuthorRow}>
-          <Text numberOfLines={1} style={styles.commentAuthor}>{comment.authorName}</Text>
-          <Text style={styles.commentDate}>{comment.createdAtLabel}</Text>
+          <Text numberOfLines={1} style={styles.commentAuthor}>
+            {comment.authorName}
+          </Text>
+
+          <View style={styles.commentMetaRight}>
+            <Text style={styles.commentDate}>{comment.createdAtLabel}</Text>
+
+            {isOwner && !isEditing && !isConfirmingDelete && (
+              <View style={styles.ownerActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Editar comentário"
+                  onPress={onStartEdit}
+                  disabled={isBusy}
+                  hitSlop={6}
+                  style={styles.ownerActionBtn}
+                >
+                  <Feather name="edit-2" size={14} color={GREEN} />
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Excluir comentário"
+                  onPress={onRequestDelete}
+                  disabled={isBusy}
+                  hitSlop={6}
+                  style={styles.ownerActionBtn}
+                >
+                  <Feather name="trash-2" size={14} color="#E53935" />
+                </Pressable>
+              </View>
+            )}
+          </View>
         </View>
-        <Text style={styles.commentMessage}>{comment.message}</Text>
+
+        {isEditing ? (
+          <View style={styles.editContainer}>
+            <TextInput
+              value={editingText}
+              onChangeText={onChangeEditingText}
+              multiline
+              maxLength={1000}
+              editable={!isBusy}
+              style={styles.editInput}
+            />
+            <View style={styles.editActions}>
+              <Pressable
+                onPress={onCancelEdit}
+                disabled={isBusy}
+                style={styles.cancelEditBtn}
+              >
+                <Text style={styles.cancelEditText}>Cancelar</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={onSaveEdit}
+                disabled={!editingText.trim() || isBusy}
+                style={[
+                  styles.saveEditBtn,
+                  (!editingText.trim() || isBusy) && styles.sendButtonDisabled,
+                ]}
+              >
+                {isBusy ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.saveEditText}>Salvar</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.commentMessage}>{comment.message}</Text>
+        )}
+
+        {isConfirmingDelete && (
+          <View style={styles.deleteConfirmBox}>
+            <Text style={styles.deleteConfirmText}>Deseja excluir este comentário?</Text>
+            <View style={styles.editActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onCancelDelete}
+                disabled={isBusy}
+                style={styles.cancelEditBtn}
+              >
+                <Text style={styles.cancelEditText}>Cancelar</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={onConfirmDelete}
+                disabled={isBusy}
+                style={[styles.confirmDeleteBtn, isBusy && styles.sendButtonDisabled]}
+              >
+                {isBusy ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.saveEditText}>Excluir</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
-
 const styles = StyleSheet.create({
-
-  
-
-  safeArea: {
+  screen: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-  },
-
-  header: {
-    minHeight: 56,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 15,
-  },
-
-  profileIcon: {
-    width: 32,
-    height: 32,
-    borderWidth: 1.3,
-    borderColor: GREEN,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 
   scrollContent: {
@@ -333,7 +517,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingTop: 3,
   },
-
 
   description: {
     color: '#3D3D3D',
@@ -451,9 +634,16 @@ const styles = StyleSheet.create({
   },
 
   commentAuthor: {
+    flex: 1,
     color: GREEN,
     fontSize: 13,
     fontWeight: '700',
+  },
+
+  commentMetaRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
 
   commentDate: {
@@ -461,11 +651,101 @@ const styles = StyleSheet.create({
     fontSize: 10,
   },
 
+  ownerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+
+  ownerActionBtn: {
+    padding: 2,
+  },
+
   commentMessage: {
     color: '#353535',
     fontSize: 13,
     lineHeight: 19,
     marginTop: 3,
+  },
+
+  editContainer: {
+    marginTop: 6,
+    gap: 8,
+  },
+
+  editInput: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: GREEN,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    fontSize: 13,
+    color: '#252525',
+    minHeight: 40,
+  },
+
+  editActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+
+  cancelEditBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#CCCCCC',
+    backgroundColor: '#FFFFFF',
+  },
+
+  cancelEditText: {
+    fontSize: 12,
+    color: '#555555',
+    fontWeight: '600',
+  },
+
+  saveEditBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 6,
+    backgroundColor: GREEN,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  confirmDeleteBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 6,
+    backgroundColor: '#E53935',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  saveEditText: {
+    fontSize: 12,
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+
+  deleteConfirmBox: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E5E5',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+
+  deleteConfirmText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#353535',
   },
 
   feedback: {
@@ -518,32 +798,29 @@ const styles = StyleSheet.create({
     marginLeft: 3,
   },
 
+  commentsErrorContainer: {
+    alignItems: 'center',
+    paddingVertical: 16,
+    gap: 10,
+  },
 
-commentsErrorContainer: {
-  alignItems: 'center',
-  paddingVertical: 16,
-  gap: 10,
-},
+  commentsErrorText: {
+    color: '#B3261E',
+    fontSize: 13,
+    textAlign: 'center',
+  },
 
-commentsErrorText: {
-  color: '#B3261E',
-  fontSize: 13,
-  textAlign: 'center',
-},
+  retryCommentsButton: {
+    paddingHorizontal: 15,
+    paddingVertical: 9,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: GREEN,
+  },
 
-retryCommentsButton: {
-  paddingHorizontal: 15,
-  paddingVertical: 9,
-  borderRadius: 8,
-  borderWidth: 1,
-  borderColor: GREEN,
-},
-
-retryCommentsText: {
-  color: GREEN,
-  fontSize: 13,
-  fontWeight: '600',
-},
-
+  retryCommentsText: {
+    color: GREEN,
+    fontSize: 13,
+    fontWeight: '600',
+  },
 });
-
