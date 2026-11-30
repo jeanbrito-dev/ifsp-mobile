@@ -9,8 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { AppMark } from './components/AppMark';
+import { Feather } from '@expo/vector-icons';
 import { EventCard } from './components/EventCard';
 import type { ExploreEvent } from './types';
 
@@ -61,7 +60,8 @@ export function ExploreScreen({
       const matchesCategory =
         selectedCategories.length === 0 || selectedCategories.includes(event.category);
       const matchesInstitution =
-        selectedInstitutions.length === 0 || selectedInstitutions.includes(event.institution);
+        selectedInstitutions.length === 0 ||
+        selectedInstitutions.includes(event.institution);
 
       return matchesSearch && matchesCategory && matchesInstitution;
     });
@@ -73,7 +73,9 @@ export function ExploreScreen({
     setSelected: React.Dispatch<React.SetStateAction<string[]>>,
   ) => {
     setSelected((current) =>
-      current.includes(value) ? current.filter((item) => item !== value) : [...current, value],
+      current.includes(value)
+        ? current.filter((item) => item !== value)
+        : [...current, value],
     );
   };
 
@@ -83,20 +85,12 @@ export function ExploreScreen({
     setSearch('');
   };
 
-  const displayedInstitutions = showAllInstitutions ? institutions : institutions.slice(0, 5);
+  const displayedInstitutions = showAllInstitutions
+    ? institutions
+    : institutions.slice(0, 5);
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <AppMark />
-        <View style={styles.headerActions}>
-          <MaterialCommunityIcons name="bell-outline" size={19} color={GREEN} />
-          <View style={styles.profileIcon}>
-            <Feather name="user" size={14} color={GREEN} />
-          </View>
-        </View>
-      </View>
-
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
           <Feather name="search" size={17} color={GREEN} />
@@ -110,7 +104,11 @@ export function ExploreScreen({
             style={styles.searchInput}
           />
           {search.length > 0 && (
-            <Pressable accessibilityLabel="Limpar busca" onPress={() => setSearch('')} hitSlop={8}>
+            <Pressable
+              accessibilityLabel="Limpar busca"
+              onPress={() => setSearch('')}
+              hitSlop={8}
+            >
               <Feather name="x-circle" size={16} color="#8B8B8B" />
             </Pressable>
           )}
@@ -147,7 +145,9 @@ export function ExploreScreen({
                   key={category}
                   label={category}
                   selected={selected}
-                  onPress={() => toggleValue(category, selectedCategories, setSelectedCategories)}
+                  onPress={() =>
+                    toggleValue(category, selectedCategories, setSelectedCategories)
+                  }
                 />
               );
             })}
@@ -168,11 +168,19 @@ export function ExploreScreen({
             {institutions.length > 5 && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={showAllInstitutions ? 'Mostrar menos instituições' : 'Mostrar mais instituições'}
+                accessibilityLabel={
+                  showAllInstitutions
+                    ? 'Mostrar menos instituições'
+                    : 'Mostrar mais instituições'
+                }
                 onPress={() => setShowAllInstitutions((current) => !current)}
                 style={styles.moreButton}
               >
-                <Feather name={showAllInstitutions ? 'minus' : 'plus'} size={18} color={GREEN} />
+                <Feather
+                  name={showAllInstitutions ? 'minus' : 'plus'}
+                  size={18}
+                  color={GREEN}
+                />
               </Pressable>
             )}
           </View>
@@ -194,7 +202,9 @@ export function ExploreScreen({
               <>
                 <Feather name="calendar" size={28} color="#A0A0A0" />
                 <Text style={styles.emptyTitle}>
-                  {errorMessage ? 'Não foi possível carregar os eventos' : 'Nenhum evento encontrado'}
+                  {errorMessage
+                    ? 'Não foi possível carregar os eventos'
+                    : 'Nenhum evento encontrado'}
                 </Text>
                 <Text style={styles.emptyDescription}>
                   {errorMessage ?? 'Tente alterar a busca ou os filtros selecionados.'}
@@ -227,13 +237,15 @@ function FilterChip({ label, selected, onPress }: FilterChipProps) {
       onPress={onPress}
       style={[styles.chip, selected && styles.chipSelected]}
     >
-      <Text numberOfLines={1} style={[styles.chipText, selected && styles.chipTextSelected]}>
+      <Text
+        numberOfLines={1}
+        style={[styles.chipText, selected && styles.chipTextSelected]}
+      >
         {label}
       </Text>
     </Pressable>
   );
 }
-
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -424,4 +436,3 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
-
