@@ -1,111 +1,358 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '../../src/components/ui/button';
-import { useAuth } from '../../src/contexts/auth-context';
+import React, { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Dimensions,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
-export default function HomeRoute() {
-  const router = useRouter();
-  const { user, signOut } = useAuth();
+import { Header } from '../../src/components/Header';
+import { useEvents } from '../../src/features/events/hooks/use-events';
+import type { ExploreEvent } from '../../src/features/events/types';
+
+const { width } = Dimensions.get('window');
+
+const atalhos: string[] = [
+  'Mural de homenagens',
+  'Calendário oficial',
+  'Últimos editais',
+  'Instituições',
+  'Feed de eventos',
+];
+
+// BANNER
+function Banner() {
+  const [active, setActive] = useState<number>(0);
+  const carouselRef = useRef<ScrollView>(null);
+
+  function handleScroll(event: any) {
+    const offsetX = event.nativeEvent.contentOffset.x;
+    const itemWidth = width * 0.85 + 8;
+    const index = Math.round(offsetX / itemWidth);
+
+    setActive(Math.max(0, Math.min(index, 4)));
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-neutral-50">
-      <ScrollView contentContainerClassName="p-6" showsVerticalScrollIndicator={false}>
-        <View className="bg-[#005C3B] rounded-3xl p-6 mb-6 shadow-sm">
-          <View className="flex-row items-center justify-between mb-4">
-            <View className="w-12 h-12 rounded-2xl bg-white/10 items-center justify-center">
-              <Ionicons name="school" size={24} color="#FFFFFF" />
-            </View>
-            <View className="bg-[#F9C800] px-3 py-1 rounded-full">
-              <Text className="text-xs font-bold text-neutral-900 uppercase">
-                {user?.cargo ?? 'USUARIO'}
-              </Text>
-            </View>
-          </View>
-
-          <Text className="text-white/80 text-sm font-medium">Bem-vindo(a),</Text>
-          <Text className="text-white text-2xl font-bold mt-0.5">
-            {user?.nome ?? 'Estudante'}
-          </Text>
-          <Text className="text-white/70 text-xs mt-1">{user?.email}</Text>
-        </View>
-
-        <View className="bg-white rounded-2xl p-5 mb-6 border border-neutral-200">
-          <Text className="text-base font-bold text-neutral-900 mb-3">
-            Sua Sessão Ativa
-          </Text>
-
-          <View className="flex-row items-center py-2 border-b border-neutral-100">
-            <Ionicons name="person-outline" size={18} color="#6B7280" />
-            <Text className="text-xs text-neutral-500 ml-2.5 w-20">Nome:</Text>
-            <Text className="text-xs font-medium text-neutral-800 flex-1">
-              {user?.nome ?? '-'}
-            </Text>
-          </View>
-
-          <View className="flex-row items-center py-2 border-b border-neutral-100">
-            <Ionicons name="mail-outline" size={18} color="#6B7280" />
-            <Text className="text-xs text-neutral-500 ml-2.5 w-20">E-mail:</Text>
-            <Text className="text-xs font-medium text-neutral-800 flex-1">
-              {user?.email ?? '-'}
-            </Text>
-          </View>
-
-          <View className="flex-row items-center py-2">
-            <Ionicons name="shield-outline" size={18} color="#6B7280" />
-            <Text className="text-xs text-neutral-500 ml-2.5 w-20">Perfil:</Text>
-            <Text className="text-xs font-medium text-neutral-800 flex-1">
-              {user?.cargo === 'ADMIN' ? 'Administrador' : 'Usuário Padrão'}
-            </Text>
-          </View>
-        </View>
-
-        {/* Gestão de Instituições e Eventos */}
-        <View className="bg-white rounded-2xl p-5 mb-6 border border-neutral-200">
-          <View className="flex-row items-center mb-2">
-            <View className="w-10 h-10 rounded-xl bg-emerald-50 items-center justify-center mr-3">
-              <Ionicons name="business" size={20} color="#005C3B" />
-            </View>
-            <View className="flex-1">
-              <Text className="text-base font-bold text-neutral-900">
-                Instituições de Ensino
-              </Text>
-              <Text className="text-xs text-[#005C3B] font-medium">
-                Vínculo obrigatório nos eventos
-              </Text>
-            </View>
-          </View>
-
-          <Text className="text-xs text-neutral-600 mt-1 mb-4 leading-relaxed">
-            Cadastre novos câmpus ou polos do IFSP para disponibilizá-los como entidades
-            responsáveis durante a criação e gestão de eventos.
-          </Text>
-
-          <View className="space-y-2.5">
-            <Button
-              title="Cadastrar Nova Instituição"
-              onPress={() => router.push('../instituicoes/cadastro.tsx')}
-              leftIcon={<Ionicons name="add-circle" size={18} color="#FFFFFF" />}
-            />
-            <Button
-              title="Ver Instituições Cadastradas"
-              variant="outline"
-              onPress={() => router.push('../instituicoes')}
-              leftIcon={<Ionicons name="list" size={18} color="#005C3B" />}
-              style={{ marginTop: 8 }}
-            />
-          </View>
-        </View>
-
-        <Button
-          title="Sair da Conta"
-          variant="outline"
-          onPress={signOut}
-          leftIcon={<Ionicons name="log-out-outline" size={18} color="#005C3B" />}
-        />
+    <View style={styles.bannerSection}>
+      <ScrollView
+        ref={carouselRef}
+        horizontal
+        pagingEnabled={false}
+        showsHorizontalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={styles.bannerCarousel}
+        snapToInterval={width * 0.85 + 8}
+        decelerationRate="fast"
+      >
+        {[1, 2, 3, 4, 5].map((item) => (
+          <View key={item} style={styles.bannerItem} />
+        ))}
       </ScrollView>
-    </SafeAreaView>
+
+      <View style={styles.carouselIndicators}>
+        {[0, 1, 2, 3, 4].map((item) => (
+          <View
+            key={item}
+            style={[styles.indicator, active === item && styles.indicatorActive]}
+          />
+        ))}
+      </View>
+    </View>
   );
 }
+
+// INSTITUIÇÕES
+function Instituicoes() {
+  return (
+    <View style={styles.instituicoes}>
+      <Text style={styles.sectionTitle}>Instituições</Text>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.instituicoesList}
+      >
+        {[1, 2, 3, 4, 5].map((item) => (
+          <View key={item} style={styles.instituicaoCard} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+// PANORAMA IFSP
+function Panorama() {
+  return (
+    <View style={styles.panorama}>
+      <Text style={styles.panoramaTitle}>Panorama IFSP</Text>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.shortcuts}
+        decelerationRate="fast"
+      >
+        {atalhos.map((atalho, index) => (
+          <Pressable key={index} style={styles.shortcut}>
+            <Text style={styles.shortcutText}>{atalho}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+// CARD DE EVENTO
+function EventoCard({
+  evento,
+  onPress,
+}: {
+  evento: ExploreEvent;
+  onPress: (id: string) => void;
+}) {
+  return (
+    <Pressable style={styles.eventoCard} onPress={() => onPress(evento.id)}>
+      <View style={styles.eventoImage} />
+      <Text style={styles.eventoTitle} numberOfLines={2}>
+        {evento.title}
+      </Text>
+      <Text style={styles.eventoDate}>{evento.dateLabel}</Text>
+    </Pressable>
+  );
+}
+
+// FEED DE EVENTOS
+function FeedEventos() {
+  const router = useRouter();
+  const { data: eventos = [], isLoading } = useEvents();
+
+  const handleOpenEvent = (id: string) => {
+    router.push({
+      pathname: '/eventos/[id]',
+      params: { id },
+    } as any);
+  };
+
+  const colunaEsquerda = eventos.filter((_, index) => index % 2 === 1);
+  const colunaDireita = eventos.filter((_, index) => index % 2 === 0);
+
+  return (
+    <View style={styles.feed}>
+      <View style={styles.eventosGrid}>
+        {/* COLUNA ESQUERDA */}
+        <View style={styles.colunaEventos}>
+          <Text style={styles.feedTitle}>Feed de{'\n'}eventos</Text>
+
+          {isLoading ? (
+            <ActivityIndicator color="#168B45" style={{ marginTop: 20 }} />
+          ) : (
+            <View style={styles.eventosEsquerda}>
+              {colunaEsquerda.map((evento) => (
+                <EventoCard key={evento.id} evento={evento} onPress={handleOpenEvent} />
+              ))}
+            </View>
+          )}
+        </View>
+
+        {/* COLUNA DIREITA */}
+        <View style={[styles.colunaEventos, styles.colunaDireita]}>
+          {colunaDireita.map((evento) => (
+            <EventoCard key={evento.id} evento={evento} onPress={handleOpenEvent} />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// HOME
+export default function Home() {
+  return (
+    <ScrollView style={styles.home} showsVerticalScrollIndicator={false}>
+      <Header />
+      <Banner />
+      <Instituicoes />
+      <Panorama />
+      <FeedEventos />
+    </ScrollView>
+  );
+}
+
+// ESTILOS
+const styles = StyleSheet.create({
+  home: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+
+  bannerSection: {
+    marginTop: 15,
+  },
+
+  bannerCarousel: {
+    paddingHorizontal: width * 0.075,
+    gap: 8,
+  },
+
+  bannerItem: {
+    width: width * 0.85,
+    height: 170,
+    backgroundColor: '#D9D9D9',
+    borderRadius: 12,
+  },
+
+  carouselIndicators: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 7,
+    marginTop: 15,
+  },
+
+  indicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 10,
+    backgroundColor: '#CCCCCC',
+  },
+
+  indicatorActive: {
+    width: 8,
+    height: 8,
+    backgroundColor: '#168B45',
+  },
+
+  instituicoes: {
+    marginTop: 30,
+    paddingHorizontal: 16,
+  },
+
+  sectionTitle: {
+    fontSize: 21,
+    fontWeight: 'bold',
+    color: '#222',
+    marginBottom: 15,
+  },
+
+  instituicoesList: {
+    gap: 12,
+  },
+
+  instituicaoCard: {
+    width: 110,
+    height: 90,
+    backgroundColor: '#E5E5E5',
+    borderRadius: 10,
+  },
+
+  panorama: {
+    marginTop: 35,
+    width: '100%',
+  },
+
+  panoramaTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#299E42',
+    textAlign: 'right',
+    paddingHorizontal: 16,
+    marginBottom: 0,
+  },
+
+  shortcuts: {
+    backgroundColor: '#359E3F',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+
+  shortcut: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 7,
+  },
+
+  shortcutText: {
+    fontSize: 14,
+    color: '#299E42',
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+
+  feed: {
+    marginTop: 35,
+    paddingHorizontal: 20,
+    paddingBottom: 10,
+  },
+
+  eventosGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 0,
+  },
+
+  colunaEventos: {
+    flex: 1,
+    gap: 12,
+  },
+
+  colunaDireita: {
+    marginTop: 1,
+  },
+
+  feedTitle: {
+    width: '100%',
+    fontSize: 25,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    backgroundColor: '#168B45',
+    padding: 6,
+    marginLeft: -20,
+  },
+
+  eventosEsquerda: {
+    marginTop: 18,
+    gap: 12,
+  },
+
+  eventoCard: {
+    width: '92%',
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    paddingBottom: 4,
+  },
+
+  eventoImage: {
+    width: '100%',
+    aspectRatio: 1,
+    backgroundColor: '#D9D9D9',
+    borderRadius: 8,
+  },
+
+  eventoTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginTop: 5,
+  },
+
+  eventoDate: {
+    fontSize: 13,
+    color: '#168B45',
+    marginTop: 3,
+  },
+});

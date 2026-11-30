@@ -4,7 +4,7 @@ import React from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-interface AppHeaderProps {
+interface HeaderProps {
   searchValue?: string;
   onChangeSearch?: (text: string) => void;
   placeholder?: string;
@@ -41,7 +41,7 @@ export function Header({
   showSearch = false,
   onPressNotifications,
   onPressProfile,
-}: AppHeaderProps) {
+}: HeaderProps) {
   const router = useRouter();
 
   return (
@@ -49,7 +49,7 @@ export function Header({
       <View style={styles.header}>
         <Pressable
           accessibilityLabel="Início"
-          onPress={() => router.push('/(tabs)/home' as any)}
+          onPress={() => router.push('/(tabs)' as any)}
         >
           <Logo />
         </Pressable>

@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppMark } from './components/AppMark';
 import { EventImage } from './components/EventImage';
 import type { EventComment, EventDetails, EventUser } from './types';
 
@@ -84,18 +83,6 @@ export function EventDetailsScreen({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={onBack} hitSlop={8}>
-          <Feather name="arrow-left" size={21} color={GREEN} />
-        </Pressable>
-        <AppMark />
-        <View style={styles.headerActions}>
-          <MaterialCommunityIcons name="bell-outline" size={19} color={GREEN} />
-          <View style={styles.profileIcon}>
-            <Feather name="user" size={14} color={GREEN} />
-          </View>
-        </View>
-      </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <EventImage uri={event.imageUrl} style={styles.heroImage} />

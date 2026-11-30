@@ -1,6 +1,7 @@
-
+import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isAxiosError } from 'axios';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   Controller,
@@ -21,9 +22,9 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
+import { Header } from '../../src/components/Header';
 import { useAuth } from '../../src/contexts/auth-context';
 import { usersService } from '../../src/services/api/users.service';
 import type { User } from '../../src/types/auth';
@@ -62,8 +63,7 @@ function getInitials(name: string): string {
 
   if (parts.length === 0) return '?';
 
-  const last =
-    parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+  const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
 
   return (parts[0].charAt(0) + last).toUpperCase();
 }
@@ -111,9 +111,7 @@ function Field<T extends FieldValues>({
       name={name}
       render={({ field, fieldState }) => (
         <View className="gap-1.5">
-          <Text className="text-sm font-medium text-gray-800">
-            {label}
-          </Text>
+          <Text className="text-sm font-medium text-gray-800">{label}</Text>
 
           <TextInput
             {...inputProps}
@@ -122,17 +120,12 @@ function Field<T extends FieldValues>({
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             className={`min-h-12 rounded-xl border bg-white px-3 text-base text-gray-900 ${
-              fieldState.error
-                ? 'border-red-600'
-                : 'border-gray-300'
+              fieldState.error ? 'border-red-600' : 'border-gray-300'
             }`}
           />
 
           {fieldState.error ? (
-            <Text
-              accessibilityLiveRegion="polite"
-              className="text-sm text-red-600"
-            >
+            <Text accessibilityLiveRegion="polite" className="text-sm text-red-600">
               {fieldState.error.message}
             </Text>
           ) : null}
@@ -147,14 +140,28 @@ function Field<T extends FieldValues>({
 function Button({
   title,
   onPress,
-  danger = false,
+  variant = 'primary',
   disabled = false,
 }: {
   title: string;
   onPress: () => void;
-  danger?: boolean;
+  variant?: 'primary' | 'outline' | 'danger';
   disabled?: boolean;
 }) {
+  const containerStyle =
+    variant === 'danger'
+      ? 'border border-red-600 bg-white'
+      : variant === 'outline'
+        ? 'border border-brand bg-white'
+        : 'bg-brand';
+
+  const textStyle =
+    variant === 'danger'
+      ? 'text-red-600'
+      : variant === 'outline'
+        ? 'text-brand'
+        : 'text-white';
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -162,36 +169,21 @@ function Button({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`min-h-12 items-center justify-center rounded-xl px-5 ${
-        danger ? 'border border-red-600 bg-white' : 'bg-brand'
-      } ${disabled ? 'opacity-60' : 'active:opacity-80'}`}
+      className={`min-h-12 items-center justify-center rounded-xl px-5 ${containerStyle} ${
+        disabled ? 'opacity-60' : 'active:opacity-80'
+      }`}
     >
-      <Text
-        className={`text-base font-semibold ${
-          danger ? 'text-red-600' : 'text-white'
-        }`}
-      >
-        {title}
-      </Text>
+      <Text className={`text-base font-semibold ${textStyle}`}>{title}</Text>
     </Pressable>
   );
 }
 
 // ---------- Card ----------
 
-function Card({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View className="gap-4 rounded-2xl border border-gray-200 bg-white p-4">
-      <Text
-        accessibilityRole="header"
-        className="text-lg font-bold text-brand"
-      >
+      <Text accessibilityRole="header" className="text-lg font-bold text-brand">
         {title}
       </Text>
 
@@ -252,12 +244,7 @@ function EditProfileCard({ user }: { user: User }) {
 
   return (
     <Card title="Informações pessoais">
-      <Field
-        control={control}
-        name="nome"
-        label="Nome completo"
-        autoCapitalize="words"
-      />
+      <Field control={control} name="nome" label="Nome completo" autoCapitalize="words" />
 
       <Field
         control={control}
@@ -317,15 +304,9 @@ function ChangePasswordCard({ user }: { user: User }) {
 
       reset();
 
-      Alert.alert(
-        'Senha alterada',
-        'Sua senha foi atualizada com sucesso.',
-      );
+      Alert.alert('Senha alterada', 'Sua senha foi atualizada com sucesso.');
     } catch (error) {
-      Alert.alert(
-        'Erro ao alterar senha',
-        getApiErrorMessage(error),
-      );
+      Alert.alert('Erro ao alterar senha', getApiErrorMessage(error));
     } finally {
       setIsSaving(false);
     }
@@ -369,11 +350,11 @@ function ChangePasswordCard({ user }: { user: User }) {
 // ---------- Tela principal ----------
 
 export default function ProfileRoute() {
+  const router = useRouter();
   const { user, signOut, isLoading } = useAuth();
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [showLogoutConfirmation, setShowLogoutConfirmation] =
-    useState(false);
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const handleLogout = () => {
@@ -388,23 +369,26 @@ export default function ProfileRoute() {
     try {
       await signOut();
     } catch {
-      setLogoutError(
-        'Não foi possível encerrar a sessão. Tente novamente.',
-      );
+      setLogoutError('Não foi possível encerrar a sessão. Tente novamente.');
       setIsLoggingOut(false);
     }
   };
 
   if (isLoading || !user) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-gray-50">
-        <ActivityIndicator size="large" color="#005C3B" />
-      </SafeAreaView>
+      <View className="flex-1 bg-gray-50">
+        <Header showSearch={false} />
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#005C3B" />
+        </View>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
+    <View className="flex-1 bg-gray-50">
+      <Header showSearch={false} />
+
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -424,21 +408,44 @@ export default function ProfileRoute() {
               </Text>
             </View>
 
-            <Text
-              accessibilityRole="header"
-              className="text-xl font-bold text-gray-900"
-            >
+            <Text accessibilityRole="header" className="text-xl font-bold text-gray-900">
               {user.nome}
             </Text>
 
-            <Text className="text-base text-gray-500">
-              {user.email}
-            </Text>
+            <Text className="text-base text-gray-500">{user.email}</Text>
+
+            <View className="mt-1 rounded-full bg-[#F9C800] px-3 py-0.5">
+              <Text className="text-xs font-bold uppercase text-neutral-900">
+                {user.cargo ?? 'USUARIO'}
+              </Text>
+            </View>
           </View>
 
           <EditProfileCard user={user} />
 
           <ChangePasswordCard user={user} />
+
+          <Card title="Instituições de Ensino">
+            <View className="flex-row items-center gap-3">
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
+                <Ionicons name="business" size={20} color="#005C3B" />
+              </View>
+              <Text className="flex-1 text-sm text-gray-600">
+                Gerencie os câmpus e polos vinculados aos eventos do IFSP.
+              </Text>
+            </View>
+
+            <Button
+              title="Cadastrar nova instituição"
+              onPress={() => router.push('/instituicoes/cadastro' as any)}
+            />
+
+            <Button
+              title="Ver instituições cadastradas"
+              variant="outline"
+              onPress={() => router.push('/instituicoes' as any)}
+            />
+          </Card>
 
           {showLogoutConfirmation ? (
             <View className="gap-4 rounded-2xl border border-red-200 bg-white p-4">
@@ -469,9 +476,7 @@ export default function ProfileRoute() {
                   onPress={() => setShowLogoutConfirmation(false)}
                   className="min-h-12 flex-1 items-center justify-center rounded-xl border border-gray-300 bg-white px-3 disabled:opacity-60"
                 >
-                  <Text className="font-semibold text-gray-700">
-                    Cancelar
-                  </Text>
+                  <Text className="font-semibold text-gray-700">Cancelar</Text>
                 </Pressable>
 
                 <Pressable
@@ -491,14 +496,10 @@ export default function ProfileRoute() {
               </View>
             </View>
           ) : (
-            <Button
-              title="Sair da conta"
-              danger
-              onPress={handleLogout}
-            />
+            <Button title="Sair da conta" variant="danger" onPress={handleLogout} />
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
