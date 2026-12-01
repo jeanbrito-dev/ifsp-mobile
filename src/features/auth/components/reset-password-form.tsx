@@ -3,10 +3,10 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { isAxiosError } from 'axios';
 import { Ionicons } from '@expo/vector-icons';
 import { Input } from '../../../components/ui/input';
 import { Button } from '../../../components/ui/button';
+import { getErrorMessage } from '../../../utils/get-error-message';
 import { resetPasswordSchema, ResetPasswordFormData } from '../validations/auth.schema';
 import { useResetPassword } from '../hooks/use-reset-password';
 
@@ -37,24 +37,11 @@ export function ResetPasswordForm() {
       await resetPassword(data);
       setIsSuccess(true);
     } catch (err) {
-      if (isAxiosError(err)) {
-        const responseData = err.response?.data as
-          | { message?: string | string[]; error?: string }
-          | undefined;
-        if (responseData?.message) {
-          const msg = Array.isArray(responseData.message)
-            ? responseData.message.join('\n')
-            : responseData.message;
-          setServerError(msg);
-          return;
-        }
-        if (responseData?.error) {
-          setServerError(responseData.error);
-          return;
-        }
-      }
       setServerError(
-        'Código inválido ou expirado. Verifique os dados e tente novamente.',
+        getErrorMessage(
+          err,
+          'Código inválido ou expirado. Verifique os dados e tente novamente.',
+        ),
       );
     }
   };

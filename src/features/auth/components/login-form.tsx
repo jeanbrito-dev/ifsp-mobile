@@ -3,10 +3,10 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { isAxiosError } from 'axios';
 import { Ionicons } from '@expo/vector-icons';
 import { Input } from '../../../components/ui/input';
 import { Button } from '../../../components/ui/button';
+import { getErrorMessage } from '../../../utils/get-error-message';
 import { loginSchema, LoginFormData } from '../validations/auth.schema';
 import { useAuth } from '../hooks/use-auth';
 
@@ -33,29 +33,9 @@ export function LoginForm() {
       await signIn(data);
       // Auth layout guard redirects automatically upon authentication
     } catch (err) {
-      if (isAxiosError(err)) {
-        const responseData = err.response?.data as
-          | { message?: string | string[]; error?: string }
-          | undefined;
-        if (responseData?.message) {
-          const msg = Array.isArray(responseData.message)
-            ? responseData.message.join('\n')
-            : responseData.message;
-          setServerError(msg);
-          return;
-        }
-        if (responseData?.error) {
-          setServerError(responseData.error);
-          return;
-        }
-        if (err.code === 'ERR_NETWORK') {
-          setServerError(
-            'Não foi possível conectar ao servidor. Verifique sua conexão com a rede.',
-          );
-          return;
-        }
-      }
-      setServerError('Falha na autenticação. Verifique seu e-mail e senha.');
+      setServerError(
+        getErrorMessage(err, 'Falha na autenticação. Verifique seu e-mail e senha.'),
+      );
     }
   };
 

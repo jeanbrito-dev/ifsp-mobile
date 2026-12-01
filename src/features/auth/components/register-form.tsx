@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { isAxiosError } from 'axios';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
+import { getErrorMessage } from '../../../utils/get-error-message';
 import { useAuth } from '../hooks/use-auth';
 import { RegisterFormData, registerSchema } from '../validations/auth.schema';
 
@@ -34,29 +34,12 @@ export function RegisterForm() {
       setServerError(null);
       await signUp(data);
     } catch (err) {
-      console.log('Erro no signUp:', err);
-
-      if (isAxiosError(err)) {
-        const responseData = err.response?.data as
-          | { message?: string | string[]; error?: string }
-          | undefined;
-        if (responseData?.message) {
-          const msg = Array.isArray(responseData.message)
-            ? responseData.message.join('\n')
-            : responseData.message;
-          setServerError(msg);
-          return;
-        }
-        if (responseData?.error) {
-          setServerError(responseData.error);
-          return;
-        }
-        if (err.code === 'ERR_NETWORK') {
-          setServerError('Não foi possível conectar ao servidor. Verifique sua conexão.');
-          return;
-        }
-      }
-      setServerError('Não foi possível concluir o cadastro. Tente novamente.');
+      setServerError(
+        getErrorMessage(
+          err,
+          'Não foi possível concluir o cadastro. Tente novamente.',
+        ),
+      );
     }
   };
 
