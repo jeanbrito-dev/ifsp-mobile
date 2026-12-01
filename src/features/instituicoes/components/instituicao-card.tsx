@@ -1,7 +1,9 @@
-import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
-import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import React from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
+
+import { resolveAssetUrl } from '../../../services/api/asset-url';
 import { Instituicao } from '../../../types/instituicao';
 
 interface InstituicaoCardProps {
@@ -11,101 +13,105 @@ interface InstituicaoCardProps {
   isPreview?: boolean;
 }
 
+function getInitials(nome?: string): string {
+  if (!nome || !nome.trim()) return 'IF';
+  const words = nome.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
+}
+
 export function InstituicaoCard({
   instituicao,
   onPress,
   selected = false,
   isPreview = false,
 }: InstituicaoCardProps) {
-  const { nome, slug, descricao, logoUrl, _count } = instituicao;
+  const { nome, descricao, logoUrl, _count } = instituicao;
+  const resolvedLogo = resolveAssetUrl(logoUrl);
+  const displayName = nome && nome.trim() !== '' ? nome : 'Nome da Instituição';
+  const eventsCount = typeof _count?.eventos === 'number' ? _count.eventos : null;
 
   const content = (
     <View
-      className={`bg-white rounded-2xl p-4 border ${
+      className={`overflow-hidden rounded-2xl border bg-white ${
         selected
-          ? 'border-[#005C3B] bg-emerald-50/30'
+          ? 'border-[#005C3B] bg-emerald-50/20'
           : isPreview
             ? 'border-dashed border-neutral-300'
             : 'border-neutral-200'
-      } shadow-xs`}
+      }`}
+      style={{
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+        elevation: 2,
+      }}
     >
       {isPreview && (
-        <View className="flex-row items-center justify-between mb-3 pb-2 border-b border-neutral-100">
+        <View className="flex-row items-center justify-between border-b border-neutral-100 bg-neutral-50 px-4 py-2">
           <View className="flex-row items-center">
             <Ionicons name="eye-outline" size={14} color="#6B7280" />
-            <Text className="text-xs font-semibold text-neutral-500 uppercase tracking-wider ml-1">
-              Prévia de exibição em eventos
+            <Text className="ml-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              Prévia de exibição
             </Text>
           </View>
-          <View className="bg-amber-100 px-2 py-0.5 rounded-full">
+          <View className="rounded-full bg-amber-100 px-2 py-0.5">
             <Text className="text-[10px] font-bold text-amber-800">EM TEMPO REAL</Text>
           </View>
         </View>
       )}
 
-      <View className="flex-row items-start">
-        {logoUrl && logoUrl.trim() !== '' ? (
+      {/* Capa visual */}
+      <View className="relative h-28 w-full bg-[#005C3B]">
+        {resolvedLogo ? (
           <Image
-            source={{ uri: logoUrl }}
-            style={{ width: 48, height: 48, borderRadius: 12 }}
+            source={{ uri: resolvedLogo }}
+            style={{ width: '100%', height: '100%' }}
             contentFit="cover"
-            transition={300}
+            transition={250}
           />
         ) : (
-          <View className="w-12 h-12 rounded-xl bg-neutral-100 items-center justify-center border border-neutral-200">
-            <Ionicons name="business" size={24} color="#9CA3AF" />
+          <View className="flex-1 items-center justify-center bg-[#005C3B]">
+            <Text className="text-2xl font-bold tracking-wider text-white/90">
+              {getInitials(displayName)}
+            </Text>
           </View>
         )}
 
-        <View className="flex-1 ml-3.5">
-          <View className="flex-row items-center justify-between flex-wrap gap-1">
-            <Text
-              className="text-base font-bold text-neutral-900 flex-1 mr-2"
-              numberOfLines={2}
-            >
-              {nome && nome.trim() !== '' ? nome : 'Nome da Instituição'}
-            </Text>
-
-            {slug && slug.trim() !== '' && (
-              <View className="bg-neutral-100 px-2.5 py-0.5 rounded-md self-start border border-neutral-200">
-                <Text className="text-[11px] font-mono text-neutral-600 font-medium">
-                  #{slug}
-                </Text>
-              </View>
-            )}
-          </View>
-
-          {descricao && descricao.trim() !== '' ? (
-            <Text
-              className="text-xs text-neutral-600 mt-1.5 leading-relaxed"
-              numberOfLines={isPreview ? 3 : 2}
-            >
-              {descricao}
-            </Text>
-          ) : (
-            <Text className="text-xs text-neutral-400 italic mt-1.5">
-              Sem descrição cadastrada
-            </Text>
-          )}
-
-          <View className="flex-row items-center mt-3 pt-2.5 border-t border-neutral-100">
-            <View className="flex-row items-center mr-4">
-              <Ionicons name="calendar-outline" size={13} color="#005C3B" />
-              <Text className="text-[11px] font-medium text-neutral-600 ml-1">
-                {typeof _count?.eventos === 'number'
-                  ? `${_count.eventos} eventos vinculados`
-                  : 'Pronta para vincular a eventos'}
-              </Text>
-            </View>
-
-            {selected && (
-              <View className="flex-row items-center ml-auto">
-                <Ionicons name="checkmark-circle" size={16} color="#005C3B" />
-                <Text className="text-xs font-bold text-[#005C3B] ml-1">Selecionada</Text>
-              </View>
-            )}
-          </View>
+        <View className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1">
+          <Text className="text-[11px] font-semibold text-white">
+            {eventsCount !== null
+              ? `${eventsCount} ${eventsCount === 1 ? 'evento' : 'eventos'}`
+              : 'Campus IFSP'}
+          </Text>
         </View>
+      </View>
+
+      {/* Conteúdo */}
+      <View className="p-4">
+        <View className="flex-row items-center justify-between gap-2">
+          <Text className="flex-1 text-base font-bold text-neutral-900" numberOfLines={2}>
+            {displayName}
+          </Text>
+
+          {selected ? (
+            <Ionicons name="checkmark-circle" size={20} color="#005C3B" />
+          ) : null}
+        </View>
+
+        {descricao && descricao.trim() !== '' ? (
+          <Text
+            className="mt-1.5 text-sm leading-relaxed text-neutral-600"
+            numberOfLines={isPreview ? 3 : 2}
+          >
+            {descricao}
+          </Text>
+        ) : (
+          <Text className="mt-1.5 text-sm italic text-neutral-400">
+            Sem descrição cadastrada
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -114,7 +120,7 @@ export function InstituicaoCard({
     return (
       <TouchableOpacity
         onPress={onPress}
-        activeOpacity={0.7}
+        activeOpacity={0.78}
         accessibilityRole="button"
       >
         {content}
@@ -124,4 +130,3 @@ export function InstituicaoCard({
 
   return content;
 }
-

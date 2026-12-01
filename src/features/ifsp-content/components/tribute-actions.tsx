@@ -9,7 +9,7 @@ import { TRIBUTE_INTERACTIONS_ENABLED, TRIBUTE_REACTIONS } from '../constants';
 
 type TributeActionsProps = {
   tribute: Tribute;
-  onToggleLike: () => void;
+  onToggleLike?: () => void;
   onToggleReaction: (emoji: string) => void;
   onShare: () => void;
 };
@@ -19,7 +19,6 @@ const reactionLabel = (emoji: string) =>
 
 export function TributeActions({
   tribute,
-  onToggleLike,
   onToggleReaction,
   onShare,
 }: TributeActionsProps) {
@@ -36,39 +35,20 @@ export function TributeActions({
       <View className="flex-row items-center">
 
         {TRIBUTE_INTERACTIONS_ENABLED ? (
-          <>
-            <Pressable
-              onPress={onToggleLike}
-              accessibilityRole="button"
-              accessibilityState={{ selected: tribute.likedByMe }}
-              accessibilityLabel={
-                tribute.likedByMe
-                  ? `Remover curtida da homenagem a ${tribute.name}`
-                  : `Curtir homenagem a ${tribute.name}`
-              }
-              className="h-11 w-11 items-center justify-center"
-            >
-              <Ionicons
-                name={tribute.likedByMe ? 'heart' : 'heart-outline'}
-                size={28}
-                color={tribute.likedByMe ? neutral.danger : neutral.ink}
-              />
-            </Pressable>
-
-            <Pressable
-              onPress={() => setPickerOpen((open) => !open)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: pickerOpen }}
-              accessibilityLabel="Reagir com emoji"
-              className="h-11 w-11 items-center justify-center"
-            >
-              <Ionicons
-                name="happy-outline"
-                size={26}
-                color={neutral.ink}
-              />
-            </Pressable>
-          </>
+          <Pressable
+            onPress={() => setPickerOpen((open) => !open)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: pickerOpen }}
+            accessibilityLabel="Reagir com emoji"
+            className="h-11 flex-row items-center gap-1.5 rounded-full px-2 active:opacity-75"
+          >
+            <Ionicons
+              name={pickerOpen ? 'happy' : 'happy-outline'}
+              size={26}
+              color={pickerOpen ? '#005C3B' : neutral.ink}
+            />
+            <Text className="text-xs font-semibold text-gray-700">Reagir</Text>
+          </Pressable>
         ) : null}
 
         <Pressable

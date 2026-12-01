@@ -1,19 +1,21 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
   ActivityIndicator,
+  FlatList,
   RefreshControl,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useInstituicoes } from '../../src/features/instituicoes/hooks/use-instituicoes';
-import { InstituicaoCard } from '../../src/features/instituicoes/components/instituicao-card';
+
 import { Button } from '../../src/components/ui/button';
 import { Input } from '../../src/components/ui/input';
+import { InstituicaoCard } from '../../src/features/instituicoes/components/instituicao-card';
+import { useInstituicoes } from '../../src/features/instituicoes/hooks/use-instituicoes';
 
 export default function InstituicoesScreen() {
   const router = useRouter();
@@ -39,45 +41,37 @@ export default function InstituicoesScreen() {
   return (
     <SafeAreaView className="flex-1 bg-neutral-50" edges={['top', 'left', 'right']}>
       {/* Top Bar */}
-      <View className="bg-white px-4 py-3.5 border-b border-neutral-200 flex-row items-center justify-between">
+      <View className="flex-row items-center justify-between border-b border-neutral-200 bg-white px-4 py-3.5">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="flex-row items-center p-1"
+          className="flex-row items-center rounded-lg p-1"
           accessibilityRole="button"
           accessibilityLabel="Voltar"
         >
           <Ionicons name="arrow-back" size={22} color="#1F2937" />
-          <Text className="text-base font-medium text-neutral-800 ml-1">Início</Text>
+          <Text className="ml-1.5 text-base font-medium text-neutral-800">Voltar</Text>
         </TouchableOpacity>
 
-        <Text className="text-base font-bold text-neutral-900">Instituições</Text>
-
-        <TouchableOpacity
-          onPress={() => router.push('/instituicoes/cadastro')}
-          className="bg-[#005C3B] px-3 py-1.5 rounded-lg flex-row items-center"
-          accessibilityRole="button"
-        >
-          <Ionicons name="add" size={16} color="#FFFFFF" />
-          <Text className="text-xs font-bold text-white ml-0.5">Nova</Text>
-        </TouchableOpacity>
+        <Text className="text-lg font-bold text-neutral-900">Instituições</Text>
+        <View className="w-16" />
       </View>
 
       {/* Busca e Resumo */}
-      <View className="p-4 bg-white border-b border-neutral-200">
+      <View className="border-b border-neutral-200 bg-white px-4 pb-3 pt-4">
         <Input
-          placeholder="Buscar instituição por nome ou slug..."
+          placeholder="Buscar campus ou instituição..."
           value={busca}
           onChangeText={setBusca}
           leftIcon={<Ionicons name="search" size={18} color="#9CA3AF" />}
           containerClassName="mb-0"
         />
 
-        <View className="flex-row items-center justify-between mt-2 pt-2">
-          <Text className="text-xs text-neutral-500">
-            {filteredInstituicoes.length} instituição(ões) encontrada(s)
-          </Text>
-          <Text className="text-[11px] font-semibold text-[#005C3B]">
-            Utilizadas nos cadastros de eventos
+        <View className="mt-2.5 flex-row items-center justify-between">
+          <Text className="text-xs font-medium text-neutral-500">
+            {filteredInstituicoes.length}{' '}
+            {filteredInstituicoes.length === 1
+              ? 'instituição disponível'
+              : 'instituições disponíveis'}
           </Text>
         </View>
       </View>
@@ -86,17 +80,17 @@ export default function InstituicoesScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center p-6">
           <ActivityIndicator size="large" color="#005C3B" />
-          <Text className="text-sm text-neutral-500 mt-2">
+          <Text className="mt-2 text-sm text-neutral-500">
             Carregando instituições...
           </Text>
         </View>
       ) : isError ? (
         <View className="flex-1 items-center justify-center p-6">
           <Ionicons name="alert-circle-outline" size={44} color="#DC2626" />
-          <Text className="text-base font-bold text-neutral-800 mt-2 text-center">
+          <Text className="mt-2 text-center text-base font-bold text-neutral-800">
             Erro ao carregar instituições
           </Text>
-          <Text className="text-xs text-neutral-500 text-center mt-1 mb-4">
+          <Text className="mb-4 mt-1 text-center text-xs text-neutral-500">
             Não foi possível comunicar com a API.
           </Text>
           <Button
@@ -108,29 +102,23 @@ export default function InstituicoesScreen() {
         </View>
       ) : filteredInstituicoes.length === 0 ? (
         <View className="flex-1 items-center justify-center p-6">
-          <View className="w-16 h-16 rounded-2xl bg-neutral-100 items-center justify-center mb-3">
+          <View className="mb-3 h-16 w-16 items-center justify-center rounded-2xl bg-neutral-100">
             <Ionicons name="business-outline" size={32} color="#9CA3AF" />
           </View>
-          <Text className="text-lg font-bold text-neutral-800 text-center">
+          <Text className="text-center text-lg font-bold text-neutral-800">
             Nenhuma instituição encontrada
           </Text>
-          <Text className="text-xs text-neutral-500 text-center mt-1 mb-5 max-w-xs leading-relaxed">
+          <Text className="mb-5 mt-1 max-w-xs text-center text-xs leading-relaxed text-neutral-500">
             {busca.trim()
               ? 'Nenhum resultado corresponde à sua pesquisa. Tente outros termos.'
-              : 'Cadastre câmpus e unidades do IFSP para vinculá-los aos eventos criados.'}
+              : 'Nenhuma instituição cadastrada no momento.'}
           </Text>
-          <Button
-            title="Cadastrar Primeira Instituição"
-            size="md"
-            onPress={() => router.push('/instituicoes/cadastro')}
-            leftIcon={<Ionicons name="add-circle" size={18} color="#FFFFFF" />}
-          />
         </View>
       ) : (
         <FlatList
           data={filteredInstituicoes}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
+          contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 36 }}
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -138,10 +126,18 @@ export default function InstituicoesScreen() {
               colors={['#005C3B']}
             />
           }
-          renderItem={({ item }) => <InstituicaoCard instituicao={item} />}
+          renderItem={({ item, index }) => (
+            <Animated.View
+              entering={FadeInDown.delay(Math.min(index * 60, 300)).duration(300)}
+            >
+              <InstituicaoCard
+                instituicao={item}
+                onPress={() => router.push(`/instituicoes/${item.id}` as any)}
+              />
+            </Animated.View>
+          )}
         />
       )}
     </SafeAreaView>
   );
 }
-

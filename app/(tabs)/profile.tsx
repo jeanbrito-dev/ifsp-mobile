@@ -1,62 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { isAxiosError } from 'axios';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import {
-  Controller,
-  useForm,
-  type Control,
-  type FieldValues,
-  type Path,
-} from 'react-hook-form';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
-import { z } from 'zod';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Header } from '../../src/components/Header';
 import { useAuth } from '../../src/contexts/auth-context';
-import { usersService } from '../../src/services/api/users.service';
-import type { User } from '../../src/types/auth';
-
-// ---------- Validações ----------
-
-const profileSchema = z.object({
-  nome: z.string().trim().min(2, 'Informe seu nome completo'),
-  email: z.string().trim().email('Informe um e-mail válido'),
-});
-
-type ProfileForm = z.infer<typeof profileSchema>;
-
-const passwordSchema = z
-  .object({
-    currentPassword: z.string().min(1, 'Informe sua senha atual'),
-    newPassword: z
-      .string()
-      .min(8, 'A senha deve ter no mínimo 8 caracteres')
-      .max(72, 'A senha deve ter no máximo 72 caracteres')
-      .regex(/[A-Z]/, 'Inclua ao menos uma letra maiúscula')
-      .regex(/[0-9]/, 'Inclua ao menos um número'),
-    confirmPassword: z.string().min(1, 'Confirme a nova senha'),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'As senhas não coincidem',
-  });
-
-type PasswordForm = z.infer<typeof passwordSchema>;
-
-// ---------- Utilitários ----------
+import { EventCard } from '../../src/features/events/components/EventCard';
+import { useFavoriteEvents } from '../../src/features/events/hooks/use-favorite-events';
+import { resolveAssetUrl } from '../../src/services/api/asset-url';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -68,311 +19,39 @@ function getInitials(name: string): string {
   return (parts[0].charAt(0) + last).toUpperCase();
 }
 
-function getApiErrorMessage(error: unknown): string {
-  if (isAxiosError<{ message?: string | string[] }>(error)) {
-    const message = error.response?.data?.message;
+function formatCreatedAt(dateString?: string): string | null {
+  if (!dateString) return null;
 
-    if (Array.isArray(message)) {
-      return message.join('\n');
-    }
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return null;
 
-    if (typeof message === 'string') {
-      return message;
-    }
-
-    if (!error.response) {
-      return 'Não foi possível conectar ao servidor.';
-    }
-  }
-
-  return 'Não foi possível concluir a operação. Tente novamente.';
+  return date.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
-// ---------- Campos ----------
-
-type FieldProps<T extends FieldValues> = Omit<
-  TextInputProps,
-  'value' | 'onChangeText' | 'onBlur'
-> & {
-  control: Control<T>;
-  name: Path<T>;
-  label: string;
-};
-
-function Field<T extends FieldValues>({
-  control,
-  name,
-  label,
-  ...inputProps
-}: FieldProps<T>) {
+function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <Controller
-      control={control}
-      name={name}
-      render={({ field, fieldState }) => (
-        <View className="gap-1.5">
-          <Text className="text-sm font-medium text-gray-800">{label}</Text>
-
-          <TextInput
-            {...inputProps}
-            accessibilityLabel={label}
-            value={String(field.value ?? '')}
-            onChangeText={field.onChange}
-            onBlur={field.onBlur}
-            className={`min-h-12 rounded-xl border bg-white px-3 text-base text-gray-900 ${
-              fieldState.error ? 'border-red-600' : 'border-gray-300'
-            }`}
-          />
-
-          {fieldState.error ? (
-            <Text accessibilityLiveRegion="polite" className="text-sm text-red-600">
-              {fieldState.error.message}
-            </Text>
-          ) : null}
-        </View>
-      )}
-    />
-  );
-}
-
-// ---------- Botão ----------
-
-function Button({
-  title,
-  onPress,
-  variant = 'primary',
-  disabled = false,
-}: {
-  title: string;
-  onPress: () => void;
-  variant?: 'primary' | 'outline' | 'danger';
-  disabled?: boolean;
-}) {
-  const containerStyle =
-    variant === 'danger'
-      ? 'border border-red-600 bg-white'
-      : variant === 'outline'
-        ? 'border border-brand bg-white'
-        : 'bg-brand';
-
-  const textStyle =
-    variant === 'danger'
-      ? 'text-red-600'
-      : variant === 'outline'
-        ? 'text-brand'
-        : 'text-white';
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      className={`min-h-12 items-center justify-center rounded-xl px-5 ${containerStyle} ${
-        disabled ? 'opacity-60' : 'active:opacity-80'
-      }`}
-    >
-      <Text className={`text-base font-semibold ${textStyle}`}>{title}</Text>
-    </Pressable>
-  );
-}
-
-// ---------- Card ----------
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View className="gap-4 rounded-2xl border border-gray-200 bg-white p-4">
-      <Text accessibilityRole="header" className="text-lg font-bold text-brand">
-        {title}
+    <View className="flex-row items-center justify-between gap-3 border-b border-gray-100 py-2.5 last:border-b-0">
+      <Text className="text-sm text-gray-500">{label}</Text>
+      <Text className="flex-1 text-right text-sm font-medium text-gray-900" numberOfLines={1}>
+        {value}
       </Text>
-
-      {children}
     </View>
   );
 }
 
-// ---------- Informações pessoais ----------
-
-function EditProfileCard({ user }: { user: User }) {
-  const { updateUser } = useAuth();
-  const [isSaving, setIsSaving] = useState(false);
-
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
-
-  const { control, handleSubmit, reset } = useForm<ProfileForm>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: {
-      nome: user.nome,
-      email: user.email,
-    },
-  });
-
-  const onSubmit = handleSubmit(async (values) => {
-    setIsSaving(true);
-    setFeedback(null);
-
-    try {
-      const updatedUser = await usersService.updateProfile(user.id, {
-        nome: values.nome.trim(),
-        email: values.email.trim(),
-      });
-
-      await updateUser(updatedUser);
-
-      reset({
-        nome: updatedUser.nome,
-        email: updatedUser.email,
-      });
-
-      setFeedback({
-        type: 'success',
-        message: 'Suas informações foram salvas com sucesso.',
-      });
-    } catch (error) {
-      setFeedback({
-        type: 'error',
-        message: getApiErrorMessage(error),
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  });
-
-  return (
-    <Card title="Informações pessoais">
-      <Field control={control} name="nome" label="Nome completo" autoCapitalize="words" />
-
-      <Field
-        control={control}
-        name="email"
-        label="E-mail"
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
-
-      {feedback ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          className={
-            feedback.type === 'success'
-              ? 'text-sm font-medium text-green-700'
-              : 'text-sm font-medium text-red-600'
-          }
-        >
-          {feedback.message}
-        </Text>
-      ) : null}
-
-      <Button
-        title={isSaving ? 'Salvando...' : 'Salvar alterações'}
-        disabled={isSaving}
-        onPress={() => void onSubmit()}
-      />
-    </Card>
-  );
-}
-
-// ---------- Alterar senha ----------
-
-function ChangePasswordCard({ user }: { user: User }) {
-  const { updateUser } = useAuth();
-  const [isSaving, setIsSaving] = useState(false);
-
-  const { control, handleSubmit, reset } = useForm<PasswordForm>({
-    resolver: zodResolver(passwordSchema),
-    defaultValues: {
-      currentPassword: '',
-      newPassword: '',
-      confirmPassword: '',
-    },
-  });
-
-  const onSubmit = handleSubmit(async (values) => {
-    setIsSaving(true);
-
-    try {
-      const updatedUser = await usersService.updateProfile(user.id, {
-        senhaAtual: values.currentPassword,
-        senha: values.newPassword,
-      });
-
-      await updateUser(updatedUser);
-
-      reset();
-
-      Alert.alert('Senha alterada', 'Sua senha foi atualizada com sucesso.');
-    } catch (error) {
-      Alert.alert('Erro ao alterar senha', getApiErrorMessage(error));
-    } finally {
-      setIsSaving(false);
-    }
-  });
-
-  return (
-    <Card title="Alterar senha">
-      <Field
-        control={control}
-        name="currentPassword"
-        label="Senha atual"
-        secureTextEntry
-        autoCapitalize="none"
-      />
-
-      <Field
-        control={control}
-        name="newPassword"
-        label="Nova senha"
-        secureTextEntry
-        autoCapitalize="none"
-      />
-
-      <Field
-        control={control}
-        name="confirmPassword"
-        label="Confirmar nova senha"
-        secureTextEntry
-        autoCapitalize="none"
-      />
-
-      <Button
-        title={isSaving ? 'Alterando...' : 'Alterar senha'}
-        disabled={isSaving}
-        onPress={() => void onSubmit()}
-      />
-    </Card>
-  );
-}
-
-// ---------- Tela principal ----------
-
 export default function ProfileRoute() {
   const router = useRouter();
-  const { user, signOut, isLoading } = useAuth();
-
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
-  const [logoutError, setLogoutError] = useState<string | null>(null);
-
-  const handleLogout = () => {
-    setLogoutError(null);
-    setShowLogoutConfirmation(true);
-  };
-
-  const confirmLogout = async () => {
-    setIsLoggingOut(true);
-    setLogoutError(null);
-
-    try {
-      await signOut();
-    } catch {
-      setLogoutError('Não foi possível encerrar a sessão. Tente novamente.');
-      setIsLoggingOut(false);
-    }
-  };
+  const { user, isLoading } = useAuth();
+  const {
+    favoriteEvents,
+    isLoading: favoritesLoading,
+    isError: favoritesError,
+    refetch: refetchFavorites,
+  } = useFavoriteEvents();
 
   if (isLoading || !user) {
     return (
@@ -385,19 +64,25 @@ export default function ProfileRoute() {
     );
   }
 
+  const avatarUrl = resolveAssetUrl(user.fotoUrl);
+  const memberSince = formatCreatedAt(user.criadoEm);
+  const roleLabel = user.cargo === 'ADMIN' ? 'Administrador' : 'Usuário';
+
   return (
     <View className="flex-1 bg-gray-50">
       <Header showSearch={false} />
 
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerClassName="gap-4 p-4 pb-10"
-        >
-          <View className="items-center gap-2 py-4">
+      <ScrollView contentContainerClassName="gap-4 p-4 pb-28">
+        {/* Cabeçalho do perfil com foto, informações e botão para configurações */}
+        <View className="items-center gap-3 rounded-2xl border border-gray-200 bg-white p-5">
+          {avatarUrl ? (
+            <Image
+              source={{ uri: avatarUrl }}
+              accessibilityLabel={`Foto de perfil de ${user.nome}`}
+              contentFit="cover"
+              style={{ width: 96, height: 96, borderRadius: 48 }}
+            />
+          ) : (
             <View
               accessible
               accessibilityLabel={`Avatar de ${user.nome}`}
@@ -407,99 +92,110 @@ export default function ProfileRoute() {
                 {getInitials(user.nome)}
               </Text>
             </View>
+          )}
 
-            <Text accessibilityRole="header" className="text-xl font-bold text-gray-900">
+          <View className="items-center gap-1">
+            <Text accessibilityRole="header" className="text-center text-xl font-bold text-gray-900">
               {user.nome}
             </Text>
+            <Text className="text-center text-base text-gray-500">{user.email}</Text>
+          </View>
 
-            <Text className="text-base text-gray-500">{user.email}</Text>
+          <View className="rounded-full bg-[#F9C800] px-3 py-0.5">
+            <Text className="text-xs font-bold uppercase text-neutral-900">
+              {roleLabel}
+            </Text>
+          </View>
 
-            <View className="mt-1 rounded-full bg-[#F9C800] px-3 py-0.5">
-              <Text className="text-xs font-bold uppercase text-neutral-900">
-                {user.cargo ?? 'USUARIO'}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ir para configurações"
+            onPress={() => router.push('/settings' as any)}
+            className="mt-1 min-h-11 w-full flex-row items-center justify-center gap-2 rounded-xl border border-brand bg-white px-4 active:opacity-80"
+          >
+            <Ionicons name="settings-outline" size={18} color="#005C3B" />
+            <Text className="text-base font-semibold text-brand">Configurações</Text>
+          </Pressable>
+        </View>
+
+        {/* Informações da conta */}
+        <View className="rounded-2xl border border-gray-200 bg-white p-4">
+          <Text accessibilityRole="header" className="mb-2 text-lg font-bold text-brand">
+            Informações da conta
+          </Text>
+
+          <InfoRow label="Nome" value={user.nome} />
+          <InfoRow label="E-mail" value={user.email} />
+          <InfoRow label="Perfil" value={roleLabel} />
+          {memberSince ? <InfoRow label="Membro desde" value={memberSince} /> : null}
+        </View>
+
+        {/* Eventos favoritos */}
+        <View className="gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2">
+              <Ionicons name="heart" size={20} color="#E53935" />
+              <Text accessibilityRole="header" className="text-lg font-bold text-brand">
+                Eventos favoritos
+              </Text>
+            </View>
+
+            <View className="rounded-full bg-gray-100 px-2.5 py-0.5">
+              <Text className="text-xs font-semibold text-gray-700">
+                {favoriteEvents.length}
               </Text>
             </View>
           </View>
 
-          <EditProfileCard user={user} />
-
-          <ChangePasswordCard user={user} />
-
-          <Card title="Instituições de Ensino">
-            <View className="flex-row items-center gap-3">
-              <View className="h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
-                <Ionicons name="business" size={20} color="#005C3B" />
-              </View>
-              <Text className="flex-1 text-sm text-gray-600">
-                Gerencie os câmpus e polos vinculados aos eventos do IFSP.
+          {favoritesLoading ? (
+            <View className="items-center py-6">
+              <ActivityIndicator size="small" color="#005C3B" />
+              <Text className="mt-2 text-sm text-gray-500">
+                Carregando eventos favoritos...
               </Text>
             </View>
-
-            <Button
-              title="Cadastrar nova instituição"
-              onPress={() => router.push('/instituicoes/cadastro' as any)}
-            />
-
-            <Button
-              title="Ver instituições cadastradas"
-              variant="outline"
-              onPress={() => router.push('/instituicoes' as any)}
-            />
-          </Card>
-
-          {showLogoutConfirmation ? (
-            <View className="gap-4 rounded-2xl border border-red-200 bg-white p-4">
-              <Text
-                accessibilityRole="header"
-                className="text-lg font-bold text-gray-900"
+          ) : favoritesError ? (
+            <View className="items-center gap-3 py-4">
+              <Text className="text-center text-sm text-gray-600">
+                Não foi possível carregar seus eventos favoritos.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  void refetchFavorites();
+                }}
+                className="min-h-10 items-center justify-center rounded-xl bg-brand px-4 active:opacity-80"
               >
-                Confirmar saída
+                <Text className="text-sm font-semibold text-white">Tentar novamente</Text>
+              </Pressable>
+            </View>
+          ) : favoriteEvents.length === 0 ? (
+            <View className="items-center gap-3 py-4">
+              <Ionicons name="heart-outline" size={32} color="#9CA3AF" />
+              <Text className="text-center text-sm text-gray-600">
+                Você ainda não favoritou nenhum evento.
               </Text>
-
-              <Text className="text-base text-gray-600">
-                Deseja realmente sair da sua conta do IFSP Eventos?
-              </Text>
-
-              {logoutError ? (
-                <Text
-                  accessibilityLiveRegion="polite"
-                  className="text-sm font-medium text-red-600"
-                >
-                  {logoutError}
-                </Text>
-              ) : null}
-
-              <View className="flex-row gap-3">
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={isLoggingOut}
-                  onPress={() => setShowLogoutConfirmation(false)}
-                  className="min-h-12 flex-1 items-center justify-center rounded-xl border border-gray-300 bg-white px-3 disabled:opacity-60"
-                >
-                  <Text className="font-semibold text-gray-700">Cancelar</Text>
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{
-                    disabled: isLoggingOut,
-                    busy: isLoggingOut,
-                  }}
-                  disabled={isLoggingOut}
-                  onPress={() => void confirmLogout()}
-                  className="min-h-12 flex-1 items-center justify-center rounded-xl bg-red-600 px-3 disabled:opacity-60"
-                >
-                  <Text className="font-semibold text-white">
-                    {isLoggingOut ? 'Saindo...' : 'Confirmar saída'}
-                  </Text>
-                </Pressable>
-              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/(tabs)/explore' as any)}
+                className="min-h-10 items-center justify-center rounded-xl border border-brand bg-white px-4 active:opacity-80"
+              >
+                <Text className="text-sm font-semibold text-brand">Explorar eventos</Text>
+              </Pressable>
             </View>
           ) : (
-            <Button title="Sair da conta" variant="danger" onPress={handleLogout} />
+            <View className="flex-row flex-wrap justify-between pt-1">
+              {favoriteEvents.map((event) => (
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  onPress={(eventId) => router.push(`/eventos/${eventId}` as any)}
+                />
+              ))}
+            </View>
           )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </View>
+      </ScrollView>
     </View>
   );
 }

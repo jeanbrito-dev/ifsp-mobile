@@ -1,5 +1,15 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { createURL } from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Header } from '../../src/components/Header';
@@ -7,16 +17,22 @@ import { useAuth } from '../../src/contexts/auth-context';
 import { EventDetailsScreen } from '../../src/features/events/EventDetailsScreen';
 import { useEventComments } from '../../src/features/events/hooks/use-event-comments';
 import { useEvent } from '../../src/features/events/hooks/use-events';
+import {
+  useFavoriteEventIds,
+  useToggleFavoriteEvent,
+} from '../../src/features/events/hooks/use-favorite-events';
 
 export default function EventDetailsRoute() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
 
-  const [isFavorite, setIsFavorite] = useState(false);
-
   const eventQuery = useEvent(id);
   const commentsQuery = useEventComments(id);
+  const favoriteIdsQuery = useFavoriteEventIds();
+  const toggleFavoriteMutation = useToggleFavoriteEvent();
+
+  const isFavorite = Boolean(id && favoriteIdsQuery.data?.includes(id));
 
   if (eventQuery.isLoading) {
     return (
@@ -73,8 +89,41 @@ export default function EventDetailsRoute() {
           name: user?.nome ?? 'Usuário',
         }}
         onBack={() => router.back()}
-        onToggleFavorite={() => {
-          setIsFavorite((previous) => !previous);
+        onToggleFavorite={async () => {
+          if (!id) return;
+          await toggleFavoriteMutation.mutateAsync(id);
+        }}
+        onShare={async () => {
+          const event = eventQuery.data;
+          if (!event) return;
+
+          const eventUrl = createURL(`/eventos/${event.id}`);
+          const shareMessage = `${event.title} (${event.dateLabel}) — ${event.institution}\nLocal: ${event.location}\n${eventUrl}`;
+
+          try {
+            if (Platform.OS === 'web') {
+              if (typeof navigator !== 'undefined' && navigator.share) {
+                await navigator.share({
+                  title: event.title,
+                  text: shareMessage,
+                  url: eventUrl,
+                });
+                return;
+              }
+              if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                await navigator.clipboard.writeText(shareMessage);
+                Alert.alert('Link copiado', 'As informações do evento foram copiadas.');
+                return;
+              }
+            }
+
+            await Share.share({
+              title: event.title,
+              message: shareMessage,
+            });
+          } catch {
+            // compartilhamento cancelado ou indisponível neste dispositivo
+          }
         }}
         onSubmitComment={async (message) => {
           await commentsQuery.createComment(message);

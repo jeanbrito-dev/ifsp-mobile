@@ -5,6 +5,7 @@ export interface User {
   nome: string;
   email: string;
   cargo: TipoUsuario;
+  fotoUrl?: string | null;
   criadoEm?: string;
   atualizadoEm?: string | null;
 }

@@ -20,6 +20,12 @@ const dateOnly = (value: string) => value.slice(0, 10);
 
 // ---------- Homenagem ----------
 
+const reactionWireSchema = z.object({
+  emoji: z.string(),
+  count: z.number(),
+  reactedByMe: z.boolean().default(false),
+});
+
 export const homenagemWireSchema = z
   .object({
     id: idSchema,
@@ -28,6 +34,7 @@ export const homenagemWireSchema = z
     descricao: z.string(),
     fotoUrl: z.string().nullish(),
     data: z.string(),
+    reactions: z.array(reactionWireSchema).optional().default([]),
   })
   .transform(
     (item): Tribute => ({
@@ -40,7 +47,7 @@ export const homenagemWireSchema = z
       photoUrl: resolveAssetUrl(item.fotoUrl),
       likesCount: 0,
       likedByMe: false,
-      reactions: [],
+      reactions: item.reactions,
     }),
   );
 

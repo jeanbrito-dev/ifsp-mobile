@@ -74,7 +74,9 @@ export function Header({
           <Pressable
             style={styles.headerButton}
             accessibilityLabel="Notificações"
-            onPress={onPressNotifications}
+            onPress={
+              onPressNotifications ?? (() => router.push('/notifications' as any))
+            }
           >
             <MaterialCommunityIcons name="bell-outline" size={25} color="#333" />
           </Pressable>

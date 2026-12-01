@@ -51,7 +51,7 @@ export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, string> = {
 };
 
 // Interações das homenagens
-export const TRIBUTE_INTERACTIONS_ENABLED = false;
+export const TRIBUTE_INTERACTIONS_ENABLED = true;
 
 export const TRIBUTE_REACTIONS = [
   { emoji: '👏', label: 'Aplauso' },

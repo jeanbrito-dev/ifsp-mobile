@@ -11,6 +11,7 @@ export default function InstituicoesLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ title: 'Instituições' }} />
+      <Stack.Screen name="[id]" options={{ title: 'Instituição' }} />
       <Stack.Screen name="cadastro" options={{ title: 'Nova Instituição' }} />
     </Stack>
   );

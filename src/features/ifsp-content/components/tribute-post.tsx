@@ -10,7 +10,7 @@ import { TributeActions } from './tribute-actions';
 import { TributeAvatar } from './tribute-avatar';
 
 const DOUBLE_TAP_MS = 300;
-const LONG_CAPTION = 90;
+const LONG_CAPTION = 220;
 
 type TributePostProps = {
   tribute: Tribute;
@@ -42,7 +42,8 @@ export function TributePost({
     .filter(Boolean)
     .join('\n\n');
 
-  const isLongCaption = fullText.length > LONG_CAPTION;
+  const isLongCaption =
+    Boolean(tribute.biography?.trim()) || fullText.length > LONG_CAPTION;
 
   const playHeart = () => {
     heart.setValue(0);
@@ -170,7 +171,10 @@ export function TributePost({
 
       {/* Legenda */}
       <View className="px-4 pt-2">
-        <Text className="text-gray-900">
+        <Text
+          className="text-gray-900"
+          numberOfLines={!expanded && isLongCaption ? 3 : undefined}
+        >
           <Text className="font-semibold">
             {tribute.name}{' '}
           </Text>

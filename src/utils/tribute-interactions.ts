@@ -13,17 +13,37 @@ export function withReaction(tribute: Tribute, emoji: string, active: boolean): 
   const current = tribute.reactions.find((reaction) => reaction.emoji === emoji);
   if ((current?.reactedByMe ?? false) === active) return tribute;
 
-  const reactions = current
-    ? tribute.reactions.map((reaction) =>
-        reaction.emoji === emoji
-          ? {
-              ...reaction,
-              reactedByMe: active,
-              count: Math.max(0, reaction.count + (active ? 1 : -1)),
-            }
-          : reaction,
-      )
-    : [...tribute.reactions, { emoji, count: 1, reactedByMe: true }];
+  // Garante no máximo uma reação por usuário: ao ativar um novo emoji, remove o anterior.
+  const baseReactions = active
+    ? tribute.reactions
+        .map((reaction) =>
+          reaction.reactedByMe && reaction.emoji !== emoji
+            ? {
+                ...reaction,
+                reactedByMe: false,
+                count: Math.max(0, reaction.count - 1),
+              }
+            : reaction,
+        )
+        .filter((reaction) => reaction.count > 0)
+    : tribute.reactions;
+
+  const targetExists = baseReactions.some((reaction) => reaction.emoji === emoji);
+  const reactions = targetExists
+    ? baseReactions
+        .map((reaction) =>
+          reaction.emoji === emoji
+            ? {
+                ...reaction,
+                reactedByMe: active,
+                count: Math.max(0, reaction.count + (active ? 1 : -1)),
+              }
+            : reaction,
+        )
+        .filter((reaction) => reaction.count > 0)
+    : active
+      ? [...baseReactions, { emoji, count: 1, reactedByMe: true }]
+      : baseReactions;
 
   return { ...tribute, reactions };
 }
